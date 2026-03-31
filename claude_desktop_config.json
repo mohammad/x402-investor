@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "x402-investor": {
+      "command": "/Users/mohammadsyed/Source/x402-investor/x402-investor",
+      "env": {
+        "BASE_RPC_URL": "https://mainnet.base.org",
+        "SOLANA_RPC_URL": "https://api.mainnet-beta.solana.com",
+        "ANTHROPIC_API_KEY": "your-key-here"
+      }
+    }
+  }
+}
