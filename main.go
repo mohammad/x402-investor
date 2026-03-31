@@ -19,6 +19,7 @@ import (
 	"x402-investor/internal/advisor"
 	"x402-investor/internal/chain"
 	"x402-investor/internal/market"
+	"x402-investor/internal/yield"
 )
 
 func main() {
@@ -201,6 +202,33 @@ func buildServer(baseRPC, solanaRPC, anthropicKey, payeeAddress, facilitatorURL 
 			rebalanceCore,
 		)
 	}
+
+	// ── scan_yield (free) ────────────────────────────────────────────────────
+
+	type ScanYieldInput struct {
+		Portfolio any `json:"portfolio" jsonschema:"Output from get_portfolio — filters results to tokens you hold. Omit to scan all known tokens."`
+	}
+
+	mcp.AddTool(server,
+		&mcp.Tool{
+			Name: "scan_yield",
+			Description: "Scans DeFi protocols on Base, Solana, and Ethereum for yield opportunities " +
+				"(staking, lending, LP pools) matching tokens in your portfolio. " +
+				"Returns up to 20 pools ranked by APY with TVL and impermanent loss data. " +
+				"Pass get_portfolio output to filter to your holdings, or omit to see all known tokens.",
+		},
+		func(ctx context.Context, _ *mcp.CallToolRequest, input ScanYieldInput) (*mcp.CallToolResult, any, error) {
+			opps, err := yield.Scan(ctx, input.Portfolio)
+			if err != nil {
+				return errorResult("yield scan: " + err.Error()), nil, nil
+			}
+			type scanResult struct {
+				Count         int                  `json:"count"`
+				Opportunities []yield.Opportunity  `json:"opportunities"`
+			}
+			return jsonResult(scanResult{Count: len(opps), Opportunities: opps}), nil, nil
+		},
+	)
 
 	return server
 }
